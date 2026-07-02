@@ -50,4 +50,4 @@ RUN mkdir -p /app/uploads
 
 EXPOSE 10000
 
-CMD ["sh", "-c", "npx prisma db push && node dist/prisma/seed.js && node dist/src/server.js"]
+CMD ["sh", "-c", "set -e; echo 'Running Prisma db push...'; ./node_modules/.bin/prisma db push; echo 'Running seed...'; node dist/prisma/seed.js; echo 'Starting server...'; exec node dist/src/server.js"]
