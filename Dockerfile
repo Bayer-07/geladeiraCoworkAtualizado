@@ -45,9 +45,10 @@ COPY --from=backend-builder /app/backend/node_modules ./node_modules
 COPY --from=backend-builder /app/backend/prisma ./prisma
 COPY --from=backend-builder /app/backend/package.json ./package.json
 COPY --from=frontend-builder /app/frontend/dist ./public
+COPY render-start.sh ./render-start.sh
 
-RUN mkdir -p /app/uploads
+RUN mkdir -p /app/uploads && chmod +x ./render-start.sh
 
 EXPOSE 10000
 
-CMD ["sh", "-c", "set -e; echo 'Running Prisma db push...'; ./node_modules/.bin/prisma db push; echo 'Running seed...'; node dist/prisma/seed.js; echo 'Starting server...'; exec node dist/src/server.js"]
+ENTRYPOINT ["./render-start.sh"]
