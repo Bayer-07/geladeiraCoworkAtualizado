@@ -1,0 +1,96 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  phone     String?
+  active    Boolean  @default(true)
+  sales     Sale[]
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("users")
+}
+
+model Admin {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@map("admins")
+}
+
+model Category {
+  id        String    @id @default(uuid())
+  name      String
+  active    Boolean   @default(true)
+  products  Product[]
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  @@map("categories")
+}
+
+model Product {
+  id            String     @id @default(uuid())
+  name          String
+  price         Decimal    @db.Decimal(10, 2)
+  imageUrl      String?    @map("image_url")
+  stockQuantity Int        @default(0) @map("stock_quantity")
+  minimumStock  Int        @default(5) @map("minimum_stock")
+  categoryId    String     @map("category_id")
+  active        Boolean    @default(true)
+  category      Category   @relation(fields: [categoryId], references: [id])
+  saleItems     SaleItem[]
+  createdAt     DateTime   @default(now()) @map("created_at")
+  updatedAt     DateTime   @updatedAt @map("updated_at")
+
+  @@map("products")
+}
+
+model Sale {
+  id          String     @id @default(uuid())
+  userId      String     @map("user_id")
+  totalAmount Decimal    @map("total_amount") @db.Decimal(10, 2)
+  pixCode     String     @map("pix_code") @db.Text
+  user        User       @relation(fields: [userId], references: [id])
+  items       SaleItem[]
+  createdAt   DateTime   @default(now()) @map("created_at")
+  updatedAt   DateTime   @updatedAt @map("updated_at")
+
+  @@map("sales")
+}
+
+model SaleItem {
+  id        String   @id @default(uuid())
+  saleId    String   @map("sale_id")
+  productId String   @map("product_id")
+  quantity  Int
+  unitPrice Decimal  @map("unit_price") @db.Decimal(10, 2)
+  subtotal  Decimal  @db.Decimal(10, 2)
+  sale      Sale     @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id])
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("sale_items")
+}
+
+
+model AppSetting {
+  key       String   @id
+  value     String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("app_settings")
+}

@@ -1,0 +1,73 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: fridge_postgres
+    command: ["postgres", "-p", "5433"]
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: fridge_sales
+    ports:
+      - "5433:5433"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -p 5433"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: fridge_backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5433/fridge_sales
+      JWT_SECRET: change_this_secret_in_production
+      JWT_EXPIRES_IN: 1d
+      ADMIN_DEFAULT_NAME: Admin
+      ADMIN_DEFAULT_EMAIL: admin@naty.app
+      ADMIN_DEFAULT_PASSWORD: Naty@2025
+      PIX_KEY: 48055059000103
+      PIX_RECEIVER_NAME: NATY APP
+      PIX_RECEIVER_CITY: TOLEDO
+      PIX_DESCRIPTION: Geladeira Cowork
+      NATY_CAMPAIGN_ENABLED: "true"
+      NATY_CAMPAIGN_URL: https://api.staging.naty.app/api/v3/campaigns/instant
+      NATY_CAMPAIGN_NAME: Compra Geladeira Cowork
+      NATY_CAMPAIGN_CHANNEL_ID: b22b712d-3fec-4caf-9564-407ce1575031
+      NATY_CAMPAIGN_TEMPLATE_NAME: meta_compra_geladeira
+      NATY_CAMPAIGN_TEMPLATE_LANGUAGE: pt_BR
+      NATY_CAMPAIGN_QUEUE_ID: 54c8bfd1-1c2d-4d41-95e8-6f5c2da484b5
+      NATY_CAMPAIGN_TICKET_STATUS: PENDING
+      NATY_CAMPAIGN_TIMEOUT_MS: 5000
+      NATY_CAMPAIGN_TOKEN: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzY29wZSI6WyJyZWFkOmNvbnRhY3RzIiwid3JpdGU6Y29udGFjdHMiLCJyZWFkOnRhZ3MiLCJ3cml0ZTp0YWdzIiwicmVhZDpjYW1wYWlnbnMiLCJ3cml0ZTpjYW1wYWlnbnMiLCJtYW5hZ2U6Y2FtcGFpZ25zIiwid3JpdGU6bWVkaWFzIiwicmVhZDptZWRpYXMiLCJyZWFkOmNvbm5lY3Rpb25zIiwibWFuYWdlOmNvbm5lY3Rpb25zIiwicmVhZDpjaGFubmVscyIsInJlYWQ6cXVldWVzIiwicmVhZDp1c2VycyIsInJlYWQ6dGlja2V0cyIsIndyaXRlOnRpY2tldHMiLCJ3cml0ZTptZXNzYWdlcyIsInJlYWQ6d2ViaG9va3MiLCJ3cml0ZTp3ZWJob29rcyIsInJlYWQ6dXNhZ2UiXSwiY29tcGFueUlkIjoiZmY0NTNiZTktOTJjNy00ZWVlLWI2MTUtOGYxODkwMTMxODRhIiwiaWF0IjoxNzgxNTM1MTUzfQ.cd4lNT6mT9_8TeCo7KsF5I-pI9vEf8xsYunon41hQrg
+      PORT: 3001
+    ports:
+      - "3001:3001"
+    volumes:
+      - uploads_data:/app/uploads
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: ""
+    container_name: fridge_frontend
+    depends_on:
+      - backend
+    ports:
+      - "80:80"
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  uploads_data:
